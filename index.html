@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>To不定詞マスター - INFINITIVE MASTER</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes bounceIn { 
+            0% { transform: scale(0.3); opacity: 0; } 
+            50% { transform: scale(1.05); opacity: 1; } 
+            70% { transform: scale(0.9); } 
+            100% { transform: scale(1); opacity: 1; } 
+        }
+        
+        .animate-fade-in { animation: fadeIn 0.4s ease-out; }
+        .animate-fade-in-up { animation: fadeInUp 0.4s ease-out forwards; }
+        .animate-bounce-in { animation: bounceIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+
+        /* スクロールバーのカスタマイズ */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-200 font-sans selection:bg-emerald-900/50 overflow-x-hidden w-full h-[100dvh]">
+    
+    <!-- サイバーパンク風 背景エフェクト -->
+    <div class="fixed top-[-20%] left-[-10%] w-[60vw] h-[60vw] rounded-full bg-emerald-900/20 blur-[120px] pointer-events-none z-0"></div>
+    <div class="fixed bottom-[-20%] right-[-10%] w-[60vw] h-[60vw] rounded-full bg-yellow-900/10 blur-[120px] pointer-events-none z-0"></div>
+
+    <!-- タイトル画面 -->
+    <div id="title-screen" class="flex flex-col items-center justify-center h-full text-center p-4 space-y-8 animate-fade-in relative z-10">
+      <div class="space-y-3">
+        <div class="inline-flex items-center justify-center p-3 bg-emerald-500/10 text-emerald-400 rounded-2xl mb-1 shadow-[0_0_30px_rgba(16,185,129,0.3)] backdrop-blur-md border border-emerald-500/30">
+          <i data-lucide="target" class="w-10 h-10 md:w-14 md:h-14 animate-pulse"></i>
+        </div>
+        <h1 class="text-4xl md:text-6xl lg:text-7xl font-extrabold tracking-tighter text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-green-400 to-yellow-400 drop-shadow-[0_0_15px_rgba(16,185,129,0.4)]">
+          INFINITIVE MASTER
+        </h1>
+        <p class="text-lg md:text-xl font-bold text-slate-300 tracking-[0.3em] uppercase">
+          To不定詞マスター
+        </p>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-4 w-full max-w-2xl px-4 mt-8">
+        <button
+          onclick="startGame('fill')"
+          class="flex-1 group relative overflow-hidden rounded-xl bg-slate-800/80 border border-emerald-500/50 p-1 transition-all hover:scale-105 active:scale-95 shadow-[0_0_20px_rgba(16,185,129,0.2)] hover:shadow-[0_0_30px_rgba(16,185,129,0.6)] backdrop-blur-md"
+        >
+          <div class="flex items-center justify-center gap-3 w-full p-4 rounded-lg text-emerald-100 font-bold text-lg md:text-xl tracking-wide bg-gradient-to-r hover:from-emerald-600/20 hover:to-green-600/20 relative">
+            <i data-lucide="play" class="w-6 h-6 group-hover:text-emerald-400 transition-colors"></i>
+            FILL IN THE BLANKS
+            <div id="badge-fill" class="absolute top-1/2 -translate-y-1/2 right-4"></div>
+          </div>
+        </button>
+
+        <button
+          onclick="startGame('mistake')"
+          class="flex-1 group relative overflow-hidden rounded-xl bg-slate-800/80 border border-yellow-500/50 p-1 transition-all hover:scale-105 active:scale-95 shadow-[0_0_20px_rgba(234,179,8,0.2)] hover:shadow-[0_0_30px_rgba(234,179,8,0.6)] backdrop-blur-md"
+        >
+          <div class="flex items-center justify-center gap-3 w-full p-4 rounded-lg text-yellow-100 font-bold text-lg md:text-xl tracking-wide bg-gradient-to-r hover:from-yellow-600/20 hover:to-amber-600/20 relative">
+            <i data-lucide="play" class="w-6 h-6 group-hover:text-yellow-400 transition-colors"></i>
+            FIND MISTAKES
+            <div id="badge-mistake" class="absolute top-1/2 -translate-y-1/2 right-4"></div>
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <!-- ゲーム画面 -->
+    <div id="game-screen" class="hidden h-full"></div>
+
+    <!-- リザルト画面 -->
+    <div id="result-screen" class="hidden h-full"></div>
+
+    <!-- スクリプト -->
+    <script>
+      // --- 問題データ定義（To不定詞） ---
+      const fillInQuestions = [
+        { jp: "来年、海外に行きたい。", enParts: ["I want (　　) abroad next year."], options: ["to go", "going", "go", "went"], answer: "to go", explanation: "wantは目的語にto不定詞（to do）をとり、「～したい」という意味になります。" },
+        { jp: "今日するべき宿題がたくさんある。", enParts: ["I have a lot of homework (　　) today."], options: ["to do", "doing", "done", "do"], answer: "to do", explanation: "名詞（homework）を後ろから修飾し、「～するための、～すべき」という意味を添える形容詞的用法です。" },
+        { jp: "始発列車に乗るために、私は早く起きた。", enParts: ["I got up early (　　) the first train."], options: ["to catch", "catching", "catch", "caught"], answer: "to catch", explanation: "「～するために」という目的を表す副詞的用法です。" },
+        { jp: "またお会いできて嬉しいです。", enParts: ["I am glad (　　) you again."], options: ["to see", "seeing", "see", "saw"], answer: "to see", explanation: "感情を表す形容詞（glad）の後に続き、「～して（嬉しい）」とその原因を表す副詞的用法です。" },
+        { jp: "彼は成長して有名な医者になった。", enParts: ["He grew up (　　) a famous doctor."], options: ["to be", "being", "be", "been"], answer: "to be", explanation: "「成長して（その結果）～になった」という結果を表す副詞的用法です。" },
+        { jp: "彼がこの本を読むのは簡単だ。", enParts: ["It is easy for him (　　) this book."], options: ["to read", "reading", "read", "reads"], answer: "to read", explanation: "It is ~ for A to do の構文で、Itの内容（真の主語）を表す名詞的用法です。" },
+        { jp: "手伝ってくれるなんて、あなたは親切ですね。", enParts: ["It is kind of you (　　) me."], options: ["to help", "helping", "help", "helped"], answer: "to help", explanation: "人の性質・性格を表す形容詞（kind）の後では、for ではなく of 人 to do となります。" },
+        { jp: "次に何をすべきかわからない。", enParts: ["I don't know what (　　) next."], options: ["to do", "doing", "do", "done"], answer: "to do", explanation: "「疑問詞 ＋ to不定詞」で名詞句を作ります。what to do で「何をすべきか」となります。" },
+        { jp: "彼はあまりに疲れていて、もう歩けない。", enParts: ["He is too tired (　　) anymore."], options: ["to walk", "walking", "walk", "walks"], answer: "to walk", explanation: "too ~ to do で「あまりに～なので…できない（…するには～すぎる）」という意味になります。" },
+        { jp: "彼女はその家を買えるくらい十分にお金持ちだ。", enParts: ["She is rich enough (　　) the house."], options: ["to buy", "buying", "buy", "bought"], answer: "to buy", explanation: "enough to do で「～するのに十分…」という意味になります。" },
+        { jp: "私は彼に窓を開けるように頼んだ。", enParts: ["I asked him (　　) the window."], options: ["to open", "opening", "open", "opened"], answer: "to open", explanation: "ask O to do で「Oに～するように頼む」という形になります。" },
+        { jp: "母は私にゲームをしすぎないように言った。", enParts: ["My mother told me (　　) to play games too much."], options: ["not", "don't", "never", "no"], answer: "not", explanation: "to不定詞の否定形は、直前に not や never を置きます。" },
+        { jp: "私は彼が通りを渡るのを見た。", enParts: ["I saw him (　　) the street."], options: ["cross", "to cross", "crossed", "crosses"], answer: "cross", explanation: "知覚動詞 (see, hearなど) ＋ O ＋ 原形不定詞 で「Oが～するのを見る」となります。" },
+        { jp: "彼女は息子に無理やり一生懸命勉強させた。", enParts: ["She made her son (　　) hard."], options: ["study", "to study", "studying", "studied"], answer: "study", explanation: "使役動詞 make ＋ O ＋ 原形不定詞 で「（無理やり）Oに～させる」となります。" },
+        { jp: "実を言うと、私は彼が好きではない。", enParts: ["(　　) the truth, I don't like him."], options: ["To tell", "Telling", "Tell", "Told"], answer: "To tell", explanation: "To tell the truth（実を言うと）という独立不定詞（慣用表現）です。" },
+        { jp: "その問題は解くのが難しい。", enParts: ["The problem is hard (　　)."], options: ["to solve", "solving", "solve", "solved"], answer: "to solve", explanation: "難易などを表す形容詞を修飾する副詞的用法です。" },
+        { jp: "私には一緒に話す友達がいない。", enParts: ["I have no friend (　　) with."], options: ["to talk", "talking", "talk", "talked"], answer: "to talk", explanation: "friendを修飾します。「友達と話す（talk with a friend）」関係なので、前置詞 with が必要です。" },
+        { jp: "彼は昨日、病気だったように思われる。", enParts: ["He seems (　　) sick yesterday."], options: ["to have been", "to be", "being", "having been"], answer: "to have been", explanation: "述語動詞(seems)より過去のこと(yesterday)を表すため、完了不定詞(to have 過去分詞)を使います。" },
+        { jp: "私たちは5時に駅で会うことになっている。", enParts: ["We are (　　) at the station at five."], options: ["to meet", "meeting", "meet", "met"], answer: "to meet", explanation: "be動詞 ＋ to不定詞 で「予定・義務・可能・運命・意図」などを表します（ここでは予定）。" },
+        { jp: "心配することは何もない。", enParts: ["There is nothing (　　) about."], options: ["to worry", "worrying", "worry", "worried"], answer: "to worry", explanation: "nothing を修飾する形容詞的用法です。worry about ~ となるため about が残ります。" },
+        { jp: "目が覚めると、自分が病院にいることに気づいた。", enParts: ["I awoke (　　) myself in the hospital."], options: ["to find", "finding", "find", "found"], answer: "to find", explanation: "「～して、（その結果）…だと気づいた」という結果を表す副詞的用法です。" },
+        { jp: "あなたが将来成功することを期待しています。", enParts: ["I expect you (　　) in the future."], options: ["to succeed", "succeeding", "succeed", "succeeded"], answer: "to succeed", explanation: "expect O to do で「Oが～することを期待する」という意味になります。" },
+        { jp: "私は留学することに決めた。", enParts: ["I decided (　　) abroad."], options: ["to study", "studying", "study", "studied"], answer: "to study", explanation: "decide は目的語として動名詞ではなくto不定詞をとります。" },
+        { jp: "そのパズルをそんなに早く解くなんて、彼は天才に違いない。", enParts: ["He must be a genius (　　) the puzzle so quickly."], options: ["to solve", "solving", "solve", "solved"], answer: "to solve", explanation: "「～するなんて」という判断の根拠を表す副詞的用法です。" },
+        { jp: "まず第一に、自己紹介させてください。", enParts: ["(　　) with, let me introduce myself."], options: ["To begin", "Beginning", "Begin", "Begun"], answer: "To begin", explanation: "To begin with（まず第一に）という文全体を修飾する独立不定詞です。" },
+        { jp: "彼は私に彼のコンピューターを使わせてくれた。", enParts: ["He let me (　　) his computer."], options: ["use", "to use", "using", "used"], answer: "use", explanation: "使役動詞 let ＋ O ＋ 原形不定詞 で「Oに（やりたいように）～させてやる」となります。" },
+        { jp: "私は彼にバッグを運んでもらった。", enParts: ["I had him (　　) my bag."], options: ["carry", "to carry", "carrying", "carried"], answer: "carry", explanation: "使役動詞 have ＋ O ＋ 原形不定詞 で「（当然のこととして）Oに～してもらう」となります。" },
+        { jp: "私の夢は宇宙飛行士になることです。", enParts: ["My dream is (　　) an astronaut."], options: ["to become", "become", "became", "becomes"], answer: "to become", explanation: "「～すること」という意味で、be動詞の補語になる名詞的用法です。" },
+        { jp: "何か冷たい飲み物が欲しい。", enParts: ["I want something cold (　　)."], options: ["to drink", "drinking", "drink", "drank"], answer: "to drink", explanation: "「何か冷たい飲み物」は something ＋ 形容詞 ＋ to不定詞 の語順になります。" },
+        { jp: "その噂は嘘だと判明した。", enParts: ["The rumor turned out (　　) false."], options: ["to be", "being", "be", "been"], answer: "to be", explanation: "turn out to be ~ で「～であると判明する」という意味になります。" }
+      ];
+
+      const mistakeQuestions = [
+        { wrongSentence: "I went to the park for play tennis.", options: ["I went to the park to play tennis.", "I went to the park playing tennis.", "I went to the park for to play tennis.", "I went to the park to playing tennis."], answer: "I went to the park to play tennis.", explanation: "「～するために」という目的は、for ではなく to不定詞（to + 動詞の原形）で表します。" },
+        { wrongSentence: "It is difficult of me to answer the question.", options: ["It is difficult for me to answer the question.", "It is difficult to me to answer the question.", "It is difficult by me to answer the question.", "It is difficult on me to answer the question."], answer: "It is difficult for me to answer the question.", explanation: "difficult などの一般的な形容詞の場合、意味上の主語は for 人 で表します。" },
+        { wrongSentence: "It is very kind for you to invite me.", options: ["It is very kind of you to invite me.", "It is very kind to you to invite me.", "It is very kind by you to invite me.", "It is very kind on you to invite me."], answer: "It is very kind of you to invite me.", explanation: "kind, nice, stupid などの「人の性質・性格」を表す形容詞の場合、意味上の主語は of 人 で表します。" },
+        { wrongSentence: "I don't know what I to do.", options: ["I don't know what to do.", "I don't know to what do.", "I don't know what doing.", "I don't know what do."], answer: "I don't know what to do.", explanation: "「疑問詞 ＋ to不定詞」の形をとります。I（主語）は入れません。" },
+        { wrongSentence: "He is too young that he goes to school.", options: ["He is too young to go to school.", "He is too young for going to school.", "He is too young going to school.", "He is too young that going to school."], answer: "He is too young to go to school.", explanation: "「～するには若すぎる」は too ~ to do の構文を使います。" },
+        { wrongSentence: "She is enough tall to reach the shelf.", options: ["She is tall enough to reach the shelf.", "She is tall enough reaching the shelf.", "She is enough tall reaching the shelf.", "She is tall to enough reach the shelf."], answer: "She is tall enough to reach the shelf.", explanation: "enough は形容詞や副詞を修飾する場合、後ろから修飾します（tall enough の語順）。" },
+        { wrongSentence: "I want that you help me.", options: ["I want you to help me.", "I want you help me.", "I want for you to help me.", "I want to you help me."], answer: "I want you to help me.", explanation: "want O to do で「Oに～してほしい」という意味になります。want that 節は使いません。" },
+        { wrongSentence: "I told him to not be late.", options: ["I told him not to be late.", "I told him don't be late.", "I told him didn't be late.", "I told him to don't be late."], answer: "I told him not to be late.", explanation: "to不定詞を否定する場合は、to の直前に not や never を置きます。" },
+        { wrongSentence: "I heard her to sing a song.", options: ["I heard her sing a song.", "I heard her sang a song.", "I heard her to singing a song.", "I heard to her sing a song."], answer: "I heard her sing a song.", explanation: "hear などの知覚動詞は、目的語の後に「原形不定詞（toのない原形）」をとります。" },
+        { wrongSentence: "My father made me to wash the car.", options: ["My father made me wash the car.", "My father made me washing the car.", "My father made to me wash the car.", "My father made me washed the car."], answer: "My father made me wash the car.", explanation: "make, let, have などの使役動詞は、目的語の後に「原形不定詞」をとります。" },
+        { wrongSentence: "To tell truth, I am tired.", options: ["To tell the truth, I am tired.", "Telling truth, I am tired.", "To telling the truth, I am tired.", "Tell the truth, I am tired."], answer: "To tell the truth, I am tired.", explanation: "「実を言うと」という独立不定詞は To tell the truth が正しい形です。" },
+        { wrongSentence: "I have a lot of things to doing.", options: ["I have a lot of things to do.", "I have a lot of things doing.", "I have a lot of things to done.", "I have a lot of things done."], answer: "I have a lot of things to do.", explanation: "名詞を修飾する形容詞的用法は to ＋ 動詞の原形 になります。" },
+        { wrongSentence: "She needs a pen to write.", options: ["She needs a pen to write with.", "She needs a pen writing.", "She needs a pen to write in.", "She needs a pen to writing."], answer: "She needs a pen to write with.", explanation: "a pen は「ペンを使って書く (write with a pen)」という関係なので、前置詞 with を残す必要があります。" },
+        { wrongSentence: "He seems to be sick yesterday.", options: ["He seems to have been sick yesterday.", "He seems to was sick yesterday.", "He seems to had been sick yesterday.", "He seems having been sick yesterday."], answer: "He seems to have been sick yesterday.", explanation: "述語動詞（seems:現在）より前の時点（yesterday）のことは、完了不定詞（to have 過去分詞）で表します。" },
+        { wrongSentence: "He was seen cross the street.", options: ["He was seen to cross the street.", "He was seen crossed the street.", "He was seen to crossed the street.", "He was see to cross the street."], answer: "He was seen to cross the street.", explanation: "知覚動詞や使役動詞の文を受動態にする場合、原形不定詞は to不定詞 に戻ります。" },
+        { wrongSentence: "I am to meeting him tomorrow.", options: ["I am to meet him tomorrow.", "I am to met him tomorrow.", "I am to meets him tomorrow.", "I to meet him tomorrow."], answer: "I am to meet him tomorrow.", explanation: "be to 不定詞（予定など）は be動詞 ＋ to ＋ 動詞の原形 となります。" },
+        { wrongSentence: "I enjoyed to read the book.", options: ["I enjoyed reading the book.", "I enjoyed read the book.", "I enjoyed to reading the book.", "I enjoy to read the book."], answer: "I enjoyed reading the book.", explanation: "enjoy, finish, mind などの動詞は、目的語にto不定詞をとれず、動名詞（~ing）のみをとります。" },
+        { wrongSentence: "We decided not going out.", options: ["We decided not to go out.", "We decided to not go out.", "We decided don't go out.", "We decided not go out."], answer: "We decided not to go out.", explanation: "decide は目的語にto不定詞をとります。否定する場合は not to do となります。" },
+        { wrongSentence: "I hope seeing you soon.", options: ["I hope to see you soon.", "I hope to seeing you soon.", "I hope see you soon.", "I hope saw you soon."], answer: "I hope to see you soon.", explanation: "hope, want, decide, expect などの「未来志向」の動詞は、目的語にto不定詞をとります。" },
+        { wrongSentence: "I have no house to live.", options: ["I have no house to live in.", "I have no house to live at.", "I have no house living.", "I have no house to living."], answer: "I have no house to live in.", explanation: "「家に住む」は live in a house なので、形容詞的用法では前置詞 in を残す必要があります。" },
+        { wrongSentence: "I want something to drink cold.", options: ["I want something cold to drink.", "I want cold something to drink.", "I want something to cold drink.", "I want to drink cold something."], answer: "I want something cold to drink.", explanation: "somethingを修飾する場合、something ＋ 形容詞 ＋ to不定詞 の語順になります。" },
+        { wrongSentence: "Strange to say, but true.", options: ["Strange to say, it is true.", "To strange to say, it is true.", "Strange saying, it is true.", "Strange to say, that true."], answer: "Strange to say, it is true.", explanation: "Strange to say（奇妙な話だが）という独立不定詞の後は、普通の文（S+V）を続けます。butは不要です。" },
+        { wrongSentence: "He let me to go.", options: ["He let me go.", "He let me going.", "He let to me go.", "He let me went."], answer: "He let me go.", explanation: "使役動詞 let は「let ＋ O ＋ 原形不定詞」をとります。toは不要です。" },
+        { wrongSentence: "I was made clean the room.", options: ["I was made to clean the room.", "I was made cleaning the room.", "I was made cleaned the room.", "I made to clean the room."], answer: "I was made to clean the room.", explanation: "使役動詞 make を受動態（be made）にすると、補語の原形不定詞は to不定詞 に戻ります。" },
+        { wrongSentence: "It is danger to swim here.", options: ["It is dangerous to swim here.", "It is danger swimming here.", "It is to dangerous swim here.", "It is danger to swimming here."], answer: "It is dangerous to swim here.", explanation: "It is の後は形容詞（dangerous）が来ます。dangerは名詞です。" },
+        { wrongSentence: "So speak, he is a walking dictionary.", options: ["So to speak, he is a walking dictionary.", "To so speak, he is a walking dictionary.", "Speaking so, he is a walking dictionary.", "So speaking, he is a walking dictionary."], answer: "So to speak, he is a walking dictionary.", explanation: "「いわば」という独立不定詞の慣用表現は so to speak です。" },
+        { wrongSentence: "I awoke finding myself famous.", options: ["I awoke to find myself famous.", "I awoke find myself famous.", "I awoke to finding myself famous.", "I awoke for finding myself famous."], answer: "I awoke to find myself famous.", explanation: "「目が覚めると～だと気づいた」という結果を表す表現は awoke to find を使います。" },
+        { wrongSentence: "She promised to don't tell anyone.", options: ["She promised not to tell anyone.", "She promised don't to tell anyone.", "She promised to not tell anyone.", "She promised didn't tell anyone."], answer: "She promised not to tell anyone.", explanation: "to不定詞の否定は not to do (または never to do) になります。" },
+        { wrongSentence: "He is hard to be pleased.", options: ["He is hard to please.", "He is hard pleasing.", "He is hard to pleasing.", "He is hard to pleased."], answer: "He is hard to please.", explanation: "難易を表す形容詞（hard, easyなど）の後のto不定詞は、他動詞の目的語が欠けた形（能動態のまま）にします。" },
+        { wrongSentence: "I am looking forward to see you.", options: ["I am looking forward to seeing you.", "I am looking forward seeing you.", "I am look forward to see you.", "I am looking forward to be seeing you."], answer: "I am looking forward to seeing you.", explanation: "look forward to の to は「前置詞」なので、後ろには動詞の原形ではなく動名詞（~ing）や名詞が続きます。（引っかけ頻出）" }
+      ];
+
+      // --- ユーティリティ ---
+      const shuffleArray = (array) => {
+        const newArray = [...array];
+        for (let i = newArray.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+        }
+        return newArray;
+      };
+
+      const escapeHtml = (unsafe) => {
+        return unsafe
+             .replace(/&/g, "&amp;")
+             .replace(/</g, "&lt;")
+             .replace(/>/g, "&gt;")
+             .replace(/"/g, "&quot;")
+             .replace(/'/g, "&#039;");
+      };
+
+      // --- 状態管理・セーブデータ処理 ---
+      let mode = null;
+      let questions = [];
+      let currentIndex = 0;
+      let score = 0;
+      let selectedAnswer = null;
+      let isAnswered = false;
+      let isCorrect = false;
+      let timeLeft = 10;
+      let isTimeUp = false;
+      let timerId = null;
+
+      // localStorageからメダル進行度（Streak）を読み込み
+      let stats = JSON.parse(localStorage.getItem('infinitiveMasterStatsV2')) || {
+        fill: { streak: 0 },
+        mistake: { streak: 0 }
+      };
+
+      function saveStats() {
+        localStorage.setItem('infinitiveMasterStatsV2', JSON.stringify(stats));
+      }
+
+      // 要素の取得
+      const titleScreenEl = document.getElementById('title-screen');
+      const gameScreenEl = document.getElementById('game-screen');
+      const resultScreenEl = document.getElementById('result-screen');
+
+      // --- ゲームロジック ---
+      function switchScreen(screen) {
+        titleScreenEl.classList.add('hidden');
+        gameScreenEl.classList.add('hidden');
+        resultScreenEl.classList.add('hidden');
+        if(screen === 'title') {
+            titleScreenEl.classList.remove('hidden');
+            updateTitleUI();
+        }
+        if(screen === 'playing') gameScreenEl.classList.remove('hidden');
+        if(screen === 'result') resultScreenEl.classList.remove('hidden');
+      }
+
+      function updateTitleUI() {
+        ['fill', 'mistake'].forEach(m => {
+          const streak = stats[m].streak;
+          let badgeHtml = '';
+          if (streak >= 3) {
+            badgeHtml = `<i data-lucide="medal" class="w-8 h-8 text-yellow-400 drop-shadow-[0_0_10px_rgba(250,204,21,1)]"></i>`;
+          } else if (streak === 2) {
+            badgeHtml = `<i data-lucide="medal" class="w-8 h-8 text-slate-300 drop-shadow-[0_0_10px_rgba(203,213,225,1)]"></i>`;
+          } else if (streak === 1) {
+            badgeHtml = `<i data-lucide="medal" class="w-8 h-8 text-orange-400 drop-shadow-[0_0_10px_rgba(251,146,60,1)]"></i>`;
+          }
+          
+          const badgeContainer = document.getElementById(`badge-${m}`);
+          if (badgeContainer) {
+            badgeContainer.innerHTML = badgeHtml;
+          }
+        });
+        lucide.createIcons();
+      }
+
+      function startGame(selectedMode) {
+        mode = selectedMode;
+        const baseQuestions = selectedMode === 'fill' ? fillInQuestions : mistakeQuestions;
+        
+        // シャッフルして10問抽出
+        questions = shuffleArray(baseQuestions).slice(0, 10).map(q => ({
+          ...q,
+          options: shuffleArray(q.options)
+        }));
+        
+        currentIndex = 0;
+        score = 0;
+        resetQuestionState();
+        
+        switchScreen('playing');
+        renderGameContent();
+      }
+
+      function resetQuestionState() {
+        selectedAnswer = null;
+        isAnswered = false;
+        isTimeUp = false;
+        timeLeft = 10;
+        startTimer();
+      }
+
+      function startTimer() {
+        if(timerId) clearInterval(timerId);
+        timerId = setInterval(() => {
+          if(isAnswered) {
+            clearInterval(timerId);
+            return;
+          }
+          timeLeft--;
+          updateTimerUI();
+
+          if(timeLeft <= 0) {
+            clearInterval(timerId);
+            isTimeUp = true;
+            isAnswered = true;
+            isCorrect = false;
+            selectedAnswer = null;
+            
+            // タイムアップ（不正解扱い）時に連続記録をリセット
+            if(stats[mode].streak > 0) {
+               stats[mode].streak = 0;
+               saveStats();
+            }
+
+            renderGameContent();
+          }
+        }, 1000);
+      }
+
+      function updateTimerUI() {
+        const timerText = document.getElementById('timer-text');
+        const timerBar = document.getElementById('timer-bar');
+        const timerIcon = document.getElementById('timer-icon');
+        
+        if(timerText && timerIcon) {
+          timerText.innerText = `00:${timeLeft.toString().padStart(2, '0')}`;
+          if(timeLeft <= 3 && !isAnswered) {
+            timerText.classList.add('text-rose-500');
+            timerText.classList.remove('text-white');
+            timerIcon.classList.add('text-rose-500', 'animate-pulse');
+            timerIcon.classList.remove('text-emerald-400');
+          } else {
+            timerText.classList.remove('text-rose-500');
+            timerText.classList.add('text-white');
+            timerIcon.classList.remove('text-rose-500', 'animate-pulse');
+            timerIcon.classList.add('text-emerald-400');
+          }
+        }
+        
+        if(timerBar) {
+          timerBar.style.width = `${(timeLeft / 10) * 100}%`;
+          timerBar.className = `h-full transition-all duration-1000 ease-linear ${
+            timeLeft > 5 ? 'bg-emerald-400 shadow-[0_0_15px_rgba(52,211,153,0.8)]' : 
+            timeLeft > 2 ? 'bg-amber-400 shadow-[0_0_15px_rgba(251,191,36,0.8)]' : 
+            'bg-rose-500 shadow-[0_0_15px_rgba(244,63,94,0.8)]'
+          }`;
+        }
+      }
+
+      function handleAnswer(option) {
+        if(isAnswered) return;
+        const currentQ = questions[currentIndex];
+        isCorrect = (option === currentQ.answer);
+        selectedAnswer = option;
+        isAnswered = true;
+        if(timerId) clearInterval(timerId);
+        
+        if(isCorrect) {
+            score++;
+        } else {
+            // 不正解時に連続記録をリセット
+            if(stats[mode].streak > 0) {
+               stats[mode].streak = 0;
+               saveStats();
+            }
+        }
+        
+        renderGameContent();
+      }
+
+      function nextQuestion() {
+        if(currentIndex + 1 < questions.length) {
+          currentIndex++;
+          resetQuestionState();
+          renderGameContent();
+        } else {
+          switchScreen('result');
+          renderResultContent();
+        }
+      }
+
+      function returnToTitle() {
+        switchScreen('title');
+      }
+
+      // --- 画面描画処理 ---
+      function renderGameContent() {
+        const currentQ = questions[currentIndex];
+        
+        // ヘッダー情報
+        let headerHtml = `
+          <div class="flex justify-between items-center mb-2 bg-slate-900/60 py-2 px-4 rounded-xl border border-slate-700/50 backdrop-blur-md shrink-0 shadow-sm">
+            <div class="flex items-center gap-2">
+              <div class="bg-slate-800 px-3 py-1 rounded-lg border border-slate-600 flex items-center gap-2">
+                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-none mt-0.5">Q</span>
+                <span class="text-lg font-black text-white leading-none">${currentIndex + 1}<span class="text-slate-500 text-sm font-bold">/${questions.length}</span></span>
+              </div>
+            </div>
+            
+            <div class="flex items-center gap-2 text-xl font-black tracking-widest">
+              <i data-lucide="clock" id="timer-icon" class="w-5 h-5 ${timeLeft <= 3 && !isAnswered ? 'text-rose-500 animate-pulse' : 'text-emerald-400'}"></i>
+              <span id="timer-text" class="${timeLeft <= 3 && !isAnswered ? 'text-rose-500' : 'text-white'}">
+                00:${timeLeft.toString().padStart(2, '0')}
+              </span>
+            </div>
+
+            <div class="text-right flex items-center gap-2">
+               <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-none mt-0.5">PTS</span>
+               <span class="text-xl font-black text-emerald-400 leading-none">${score * 100}</span>
+            </div>
+          </div>
+
+          <!-- タイマーゲージ -->
+          <div class="h-1.5 w-full bg-slate-800/80 rounded-full overflow-hidden mb-4 shrink-0 border border-slate-700/50">
+            <div id="timer-bar" class="h-full transition-all duration-1000 ease-linear bg-emerald-400" style="width: ${(timeLeft / 10) * 100}%;"></div>
+          </div>
+        `;
+
+        let timeUpHtml = isTimeUp ? `
+          <div class="absolute inset-0 flex items-center justify-center z-50 pointer-events-none">
+            <h2 class="text-6xl md:text-8xl font-black text-transparent bg-clip-text bg-gradient-to-b from-rose-400 to-rose-700 drop-shadow-[0_10px_20px_rgba(244,63,94,0.8)] italic tracking-tighter animate-bounce-in">
+              TIME UP!
+            </h2>
+          </div>
+        ` : '';
+
+        // 問題エリア
+        let questionHtmlInner = '';
+        if (mode === 'fill') {
+          questionHtmlInner = `
+            <div class="${isAnswered ? 'space-y-2' : 'space-y-4'} text-center w-full transition-all">
+              <p class="text-emerald-300 font-bold ${isAnswered ? 'text-[10px] md:text-xs px-3 py-1' : 'text-xs md:text-sm px-4 py-1.5'} tracking-wider bg-emerald-950/50 inline-block rounded-full border border-emerald-800/50 transition-all">${currentQ.jp}</p>
+              <h2 class="${isAnswered ? 'text-xl md:text-2xl' : 'text-2xl md:text-4xl'} font-black text-white tracking-wide leading-tight drop-shadow-md pb-1 transition-all">
+                ${currentQ.enParts[0]}
+              </h2>
+            </div>
+          `;
+        } else {
+          questionHtmlInner = `
+            <div class="${isAnswered ? 'space-y-2' : 'space-y-3'} w-full transition-all">
+              <div class="bg-rose-950/40 ${isAnswered ? 'p-3 md:p-4 min-h-[60px]' : 'p-4 md:p-6 min-h-[100px]'} rounded-2xl border border-rose-500/30 text-center relative overflow-hidden flex flex-col items-center justify-center h-full transition-all">
+                 <i data-lucide="alert-circle" class="absolute -right-4 -bottom-4 text-rose-500/10 ${isAnswered ? 'w-16 h-16' : 'w-24 h-24'} transition-all"></i>
+                <span class="block text-[10px] font-black uppercase tracking-widest ${isAnswered ? 'mb-1' : 'mb-2'} text-rose-400">Target Error</span>
+                <p class="${isAnswered ? 'text-lg md:text-xl decoration-[2px]' : 'text-xl md:text-2xl decoration-[3px]'} font-black text-rose-100 drop-shadow-md line-through decoration-rose-500/50 transition-all">${currentQ.wrongSentence}</p>
+              </div>
+              ${!isAnswered ? `<p class="text-center text-slate-400 font-bold tracking-widest text-[10px] md:text-xs uppercase mt-2">Select the correct sentence</p>` : ''}
+            </div>
+          `;
+        }
+
+        let questionHtml = `
+          <div class="bg-slate-900/60 backdrop-blur-xl rounded-2xl shadow-lg ${isAnswered ? 'p-3 md:p-4 min-h-0' : 'p-4 md:p-6'} border border-slate-700/50 relative overflow-hidden flex flex-col justify-center items-center shrink-0 ${!isAnswered ? 'flex-1' : ''} transition-all duration-300">
+             <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-emerald-500 to-transparent opacity-50"></div>
+             ${questionHtmlInner}
+          </div>
+        `;
+
+        // 選択肢エリア
+        let optionsHtml = '<div class="grid grid-cols-1 md:grid-cols-2 gap-3 flex-1 content-center">';
+        currentQ.options.forEach((option, idx) => {
+          let buttonStyle = "bg-slate-800/60 text-slate-200 hover:bg-slate-700/80 hover:border-emerald-400/50 hover:shadow-[0_0_15px_rgba(16,185,129,0.3)] border-slate-700/50 backdrop-blur-sm";
+          let textStyle = "text-base md:text-lg font-bold";
+          let iconHtml = '';
+
+          if (isAnswered) {
+            if (option === currentQ.answer) {
+              buttonStyle = "bg-green-900/60 text-green-50 border-green-400 shadow-[0_0_20px_rgba(74,222,128,0.4)] z-10 backdrop-blur-md";
+              textStyle = "text-lg md:text-xl font-black";
+              iconHtml = `<i data-lucide="check-circle" class="absolute right-3 text-green-400 drop-shadow-[0_0_8px_rgba(74,222,128,0.8)] w-6 h-6"></i>`;
+            } else if (option === selectedAnswer) {
+              buttonStyle = "bg-rose-950/60 text-rose-200 border-rose-500 shadow-[0_0_15px_rgba(244,63,94,0.3)] backdrop-blur-md";
+              iconHtml = `<i data-lucide="x-circle" class="absolute right-3 text-rose-500 w-6 h-6"></i>`;
+            } else {
+              buttonStyle = "bg-slate-900/40 text-slate-600 border-slate-800 opacity-40";
+            }
+          }
+
+          const disabledAttr = isAnswered ? 'disabled' : '';
+          const activeClass = !isAnswered ? 'active:scale-95 cursor-pointer' : 'cursor-default';
+          
+          optionsHtml += `
+            <button
+              ${disabledAttr}
+              onclick="handleAnswer('${escapeHtml(option.replace(/'/g, "\\'"))}')"
+              class="relative flex items-center justify-center p-4 md:p-5 h-full min-h-[70px] rounded-2xl border-2 transition-all duration-300 ${buttonStyle} ${activeClass}"
+            >
+              <span class="${textStyle}">${escapeHtml(option)}</span>
+              ${iconHtml}
+            </button>
+          `;
+        });
+        optionsHtml += '</div>';
+
+        // 解説パネル
+        let explanationHtml = '';
+        if (isAnswered) {
+          let headerIcon = '';
+          let headerText = '';
+          let panelClass = '';
+
+          if (isCorrect) {
+            headerIcon = `<i data-lucide="check-circle" class="text-green-400 w-6 h-6"></i>`;
+            headerText = `<h3 class="text-xl md:text-2xl font-black text-green-300 tracking-wider">SUCCESS</h3>`;
+            panelClass = 'bg-green-950/40 border-green-500/30';
+          } else if (isTimeUp) {
+            headerIcon = `<i data-lucide="clock" class="text-amber-400 w-6 h-6"></i>`;
+            headerText = `<h3 class="text-xl md:text-2xl font-black text-amber-300 tracking-wider">TIME OVER</h3>`;
+            panelClass = 'bg-amber-950/40 border-amber-500/30';
+          } else {
+            headerIcon = `<i data-lucide="x-circle" class="text-rose-400 w-6 h-6"></i>`;
+            headerText = `<h3 class="text-xl md:text-2xl font-black text-rose-300 tracking-wider">FAILED</h3>`;
+            panelClass = 'bg-rose-950/40 border-rose-500/30';
+          }
+
+          explanationHtml = `
+            <div class="mt-3 animate-fade-in-up flex-1 flex flex-col min-h-0">
+              <div class="p-3 md:p-4 rounded-2xl border backdrop-blur-xl flex flex-col h-full ${panelClass}">
+                <div class="flex items-center gap-2 mb-2 shrink-0">
+                  ${headerIcon}${headerText}
+                </div>
+                
+                <div class="bg-slate-900/80 p-3 md:p-5 rounded-xl border border-slate-700 flex-1 overflow-y-auto shadow-inner flex flex-col">
+                  <span class="inline-block bg-emerald-900/50 text-emerald-300 text-[10px] font-black tracking-widest uppercase px-2 py-1 rounded w-max border border-emerald-700/50 mb-2 shrink-0">Analysis</span>
+                  <p class="text-slate-200 leading-relaxed font-medium text-sm md:text-base">
+                    ${currentQ.explanation}
+                  </p>
+                </div>
+
+                <div class="flex justify-end mt-3 shrink-0">
+                  <button
+                    onclick="nextQuestion()"
+                    class="flex items-center gap-2 bg-white text-slate-900 hover:bg-emerald-400 px-5 py-2.5 rounded-xl font-black text-sm md:text-base transition-all duration-300 active:scale-95 shadow-md hover:shadow-[0_0_15px_rgba(16,185,129,0.5)]"
+                  >
+                    ${currentIndex + 1 === questions.length ? 'COMPLETE' : 'NEXT STAGE'}
+                    <i data-lucide="arrow-right" class="w-4 h-4 md:w-5 md:h-5"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        // 全体の結合 (PC向け 2カラムレイアウト)
+        gameScreenEl.innerHTML = `
+          <div class="w-full max-w-6xl mx-auto p-4 animate-fade-in relative z-10 flex flex-col h-full">
+            ${headerHtml}
+            ${timeUpHtml}
+            
+            <div class="flex flex-col lg:flex-row gap-4 flex-1 min-h-0 pb-4">
+              
+              <!-- 左カラム: 問題 ＆ 解説 -->
+              <div class="flex flex-col flex-1 lg:w-1/2 min-h-0 relative z-20">
+                ${questionHtml}
+                ${explanationHtml}
+              </div>
+              
+              <!-- 右カラム: 選択肢 -->
+              <div class="flex-1 lg:w-1/2 flex flex-col justify-center min-h-0 relative z-10">
+                ${optionsHtml}
+              </div>
+
+            </div>
+          </div>
+        `;
+        
+        // アイコンをレンダリング
+        lucide.createIcons();
+        updateTimerUI();
+      }
+
+      function renderResultContent() {
+        const percentage = Math.round((score / questions.length) * 100);
+        let rank = "";
+        let message = "";
+        let colorClass = "";
+        let medalHtml = "";
+
+        if (percentage === 100) { 
+            stats[mode].streak++;
+            saveStats();
+
+            let earnedMedal = '';
+            if (stats[mode].streak >= 3) earnedMedal = 'gold';
+            else if (stats[mode].streak === 2) earnedMedal = 'silver';
+            else earnedMedal = 'bronze';
+
+            if (earnedMedal === 'gold') {
+                medalHtml = `
+                <div class="my-4 p-4 bg-yellow-950/40 rounded-2xl border border-yellow-500/50 animate-bounce-in flex flex-col items-center relative overflow-hidden shadow-[0_0_30px_rgba(250,204,21,0.2)]">
+                    <div class="absolute inset-0 bg-yellow-400 opacity-10 animate-pulse"></div>
+                    <i data-lucide="medal" class="w-16 h-16 md:w-20 md:h-20 text-yellow-400 drop-shadow-[0_0_15px_rgba(250,204,21,1)] mb-2 relative z-10"></i>
+                    <div class="text-xl md:text-3xl font-black text-yellow-400 tracking-widest relative z-10 drop-shadow-md">GOLD MEDAL</div>
+                    <div class="text-[10px] md:text-sm text-yellow-200 font-bold mt-2 relative z-10 bg-yellow-900/50 px-3 py-1.5 rounded-full border border-yellow-500/30">${stats[mode].streak}連続パーフェクト達成！凄すぎる！</div>
+                </div>`;
+            } else if (earnedMedal === 'silver') {
+                medalHtml = `
+                <div class="my-4 p-4 bg-slate-800/60 rounded-2xl border border-slate-400/50 animate-bounce-in flex flex-col items-center relative overflow-hidden shadow-[0_0_30px_rgba(148,163,184,0.2)]">
+                    <div class="absolute inset-0 bg-slate-300 opacity-5 animate-pulse"></div>
+                    <i data-lucide="medal" class="w-16 h-16 md:w-20 md:h-20 text-slate-300 drop-shadow-[0_0_15px_rgba(203,213,225,1)] mb-2 relative z-10"></i>
+                    <div class="text-xl md:text-3xl font-black text-slate-300 tracking-widest relative z-10 drop-shadow-md">SILVER MEDAL</div>
+                    <div class="text-[10px] md:text-sm text-slate-300 font-bold mt-2 relative z-10 bg-slate-900/50 px-3 py-1.5 rounded-full border border-slate-500/30">2連続パーフェクト！次は金メダルだ！</div>
+                </div>`;
+            } else {
+                medalHtml = `
+                <div class="my-4 p-4 bg-orange-950/60 rounded-2xl border border-orange-500/50 animate-bounce-in flex flex-col items-center relative overflow-hidden shadow-[0_0_30px_rgba(249,115,22,0.2)]">
+                    <div class="absolute inset-0 bg-orange-400 opacity-10 animate-pulse"></div>
+                    <i data-lucide="medal" class="w-16 h-16 md:w-20 md:h-20 text-orange-400 drop-shadow-[0_0_15px_rgba(251,146,60,1)] mb-2 relative z-10"></i>
+                    <div class="text-xl md:text-3xl font-black text-orange-400 tracking-widest relative z-10 drop-shadow-md">BRONZE MEDAL</div>
+                    <div class="text-[10px] md:text-sm text-orange-200 font-bold mt-2 relative z-10 bg-orange-900/50 px-3 py-1.5 rounded-full border border-orange-500/30">初パーフェクト達成！次回も狙おう！</div>
+                </div>`;
+            }
+            
+            rank = "S"; message = "PERFECT!! To不定詞を完全にマスターしています！"; colorClass = "from-amber-300 to-yellow-600 text-amber-400 shadow-[0_0_40px_rgba(251,191,36,0.5)]"; 
+
+        } else {
+            if(stats[mode].streak > 0) {
+               stats[mode].streak = 0;
+               saveStats();
+            }
+
+            if (percentage >= 80) { rank = "A"; message = "EXCELLENT! かなり高いレベルです！"; colorClass = "from-emerald-300 to-green-600 text-emerald-400 shadow-[0_0_40px_rgba(16,185,129,0.5)]"; }
+            else if (percentage >= 60) { rank = "B"; message = "GOOD! 基礎はできています。復習してSを目指そう！"; colorClass = "from-teal-300 to-cyan-600 text-teal-400 shadow-[0_0_40px_rgba(20,184,166,0.5)]"; }
+            else { rank = "C"; message = "STUDY MORE... 解説を読んで再チャレンジ！"; colorClass = "from-slate-400 to-slate-600 text-slate-400 shadow-[0_0_40px_rgba(148,163,184,0.3)]"; }
+        }
+
+        const parts = colorClass.split(' ');
+        const bgGradient = parts[0] + ' ' + parts[1];
+        const textColor = parts[2];
+
+        resultScreenEl.innerHTML = `
+          <div class="flex flex-col items-center justify-center h-full text-center p-4 animate-fade-in relative z-10 pb-8">
+            <div class="bg-slate-900/80 backdrop-blur-xl p-6 md:p-10 rounded-[2rem] shadow-2xl border border-slate-700/50 w-full max-w-lg relative overflow-hidden flex flex-col justify-center max-h-full">
+              <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-emerald-500 via-green-500 to-yellow-500"></div>
+              
+              <h2 class="text-2xl md:text-3xl font-black text-slate-300 mb-1 tracking-widest">RESULT</h2>
+              <p class="text-slate-500 mb-4 font-bold uppercase tracking-widest text-xs md:text-sm">${mode === 'fill' ? 'Fill in the blanks' : 'Find mistakes'}</p>
+
+              ${medalHtml}
+
+              <div class="flex flex-col sm:flex-row items-center justify-center gap-4 md:gap-8 mb-6">
+                <div class="w-20 h-20 md:w-24 md:h-24 rounded-full border-4 flex items-center justify-center bg-slate-950 relative ${parts[0]} ${parts[1]} border-opacity-50 shrink-0">
+                   <span class="text-4xl md:text-5xl font-black bg-clip-text text-transparent bg-gradient-to-br ${bgGradient}">
+                     ${rank}
+                   </span>
+                   <div class="absolute inset-0 rounded-full ${textColor} opacity-20 blur-xl"></div>
+                </div>
+                
+                <div class="flex flex-col items-center sm:items-start">
+                  <div>
+                    <span class="text-4xl md:text-5xl font-black text-white">${score * 100}</span>
+                    <span class="text-lg md:text-xl font-bold text-slate-500 ml-1">PTS</span>
+                  </div>
+                  <p class="text-sm md:text-base font-bold text-slate-400 bg-slate-950/50 px-4 py-1.5 rounded-lg border border-slate-800 mt-2">
+                    ${score} / ${questions.length} Correct
+                  </p>
+                </div>
+              </div>
+
+              <p class="text-sm md:text-base font-bold text-slate-300 mb-6 md:mb-8 leading-relaxed">
+                ${message}
+              </p>
+
+              <button
+                onclick="returnToTitle()"
+                class="w-full flex items-center justify-center gap-3 bg-gradient-to-r from-emerald-600 to-green-700 hover:from-emerald-500 hover:to-green-600 text-white p-4 rounded-xl font-black text-lg md:text-xl transition-all active:scale-95 shadow-[0_0_20px_rgba(16,185,129,0.4)] shrink-0"
+              >
+                <i data-lucide="home" class="w-5 h-5 md:w-6 md:h-6"></i>
+                BACK TO TITLE
+              </button>
+            </div>
+          </div>
+        `;
+        lucide.createIcons();
+      }
+
+      // 初回レンダリング
+      lucide.createIcons();
+      updateTitleUI();
+    </script>
+</body>
+</html>
